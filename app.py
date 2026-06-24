@@ -1,0 +1,261 @@
+from flask import Flask, render_template, request, redirect, url_for, session, flash, g, jsonify
+import sqlite3
+from pathlib import Path
+from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
+import uuid
+import json
+import os
+
+BASE_DIR = Path(__file__).resolve().parent
+DB_PATH = BASE_DIR / "database.db"
+UPLOAD_FOLDER = BASE_DIR / 'static' / 'imagenes'
+ALLOWED_EXTENSIONS = {'jpg', 'jpeg'}
+
+# ensure upload folder exists
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+app = Flask(__name__, template_folder='templates')
+app.secret_key = os.getenv('FLASK_SECRET', 'cambiame_por_una_clave_segura')
+
+# ---------- Database helpers ----------
+
+def get_db():
+    db = getattr(g, "_database", None)
+    if db is None:
+        db = g._database = sqlite3.connect(str(DB_PATH))
+        db.row_factory = sqlite3.Row
+    return db
+
+@app.teardown_appcontext
+def close_connection(exception):
+    db = getattr(g, "_database", None)
+    if db:
+        db.close()
+
+def init_db():
+    db = get_db()
+    cur = db.cursor()
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT UNIQUE,
+        email TEXT UNIQUE,
+        password_hash TEXT,
+        is_admin INTEGER DEFAULT 0
+    )""")
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER,
+        items TEXT,
+        total REAL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )""")
+    db.commit()
+    # crear admin si no existe
+    admin_user = ('admin', 'admin@local', generate_password_hash('admin123'))
+    try:
+        cur.execute("INSERT OR IGNORE INTO users (username, email, password_hash, is_admin) VALUES (?, ?, ?, 1)", admin_user)
+        db.commit()
+    except Exception:
+        pass
+
+# ---------- Seed products ----------
+PRODUCTS = [
+    {"id": 1, "name": "Whey Protein 2kg", "desc": "Proteína de suero para recuperación y crecimiento.", "price": 59.99, "img": "https://picsum.photos/seed/whey/400/300"},
+    {"id": 2, "name": "Pre-Workout Booster", "desc": "Energía extra para entrenamientos intensos.", "price": 29.50, "img": "https://picsum.photos/seed/prework/400/300"},
+    {"id": 3, "name": "Creatine 300g", "desc": "Creatina monohidrato para fuerza y rendimiento.", "price": 19.99, "img": "https://picsum.photos/seed/creatine/400/300"},
+    {"id": 4, "name": "Vitamin Pack", "desc": "Pack de vitaminas para uso diario.", "price": 14.90, "img": "https://picsum.photos/seed/vitamin/400/300"},
+]
+
+# ---------- Routes ----------
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        email = request.form.get('email', '').strip()
+        password = request.form.get('password', '').strip()
+        if not username or not email or not password:
+            flash('Completa todos los campos', 'danger')
+            return redirect(url_for('register'))
+        if username.lower() in ['admin', 'aminav']:
+            flash('No se puede usar ese nombre de usuario.', 'danger')
+            return redirect(url_for('register'))
+        db = get_db()
+        cur = db.cursor()
+        try:
+            cur.execute('INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)',
+                        (username, email, generate_password_hash(password)))
+            db.commit()
+            session['user'] = username
+            session['is_user'] = True
+            flash('Registro exitoso. Bienvenido a la tienda.', 'success')
+            return redirect(url_for('store'))
+        except sqlite3.IntegrityError:
+            flash('Usuario o correo ya registrado.', 'danger')
+            return redirect(url_for('register'))
+    return render_template('register.html')
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '').strip()
+        if not username or not password:
+            flash('Completa todos los campos', 'danger')
+            return redirect(url_for('login'))
+        db = get_db()
+        cur = db.cursor()
+        user = cur.execute('SELECT * FROM users WHERE username = ?', (username,)).fetchone()
+        if user and check_password_hash(user['password_hash'], password):
+            session['user'] = username
+            session['is_user'] = True
+            flash(f'¡Bienvenido, {username}!', 'success')
+            return redirect(url_for('store'))
+        flash('Usuario o contraseña incorrectos.', 'danger')
+        return redirect(url_for('login'))
+    return render_template('login.html')
+
+@app.route('/admin_login', methods=['GET', 'POST'])
+def admin_login():
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '').strip()
+        if username == 'aminav' and password == 'mina0829*':
+            session['user'] = 'aminav'
+            session['is_admin'] = True
+            flash('Acceso de administrador concedido.', 'success')
+            return redirect(url_for('admin_panel'))
+        flash('Credenciales de administrador incorrectas.', 'danger')
+        return redirect(url_for('admin_login'))
+    return render_template('admin_login.html')
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    flash('Sesión cerrada.', 'info')
+    return redirect(url_for('index'))
+
+@app.route('/store')
+def store():
+    return render_template('store.html', products=PRODUCTS)
+
+@app.route('/add_to_cart', methods=['POST'])
+def add_to_cart():
+    try:
+        prod_id = int(request.form.get('product_id'))
+        qty = int(request.form.get('quantity', 1))
+    except Exception:
+        return jsonify({'ok': False, 'msg': 'Datos inválidos'}), 400
+    product = next((p for p in PRODUCTS if p['id'] == prod_id), None)
+    if product is None:
+        return jsonify({'ok': False, 'msg': 'Producto no encontrado'}), 404
+    cart = session.get('cart', {})
+    item = cart.get(str(prod_id), {'id': product['id'], 'name': product['name'], 'price': product['price'], 'qty': 0, 'img': product['img']})
+    item['qty'] += qty
+    cart[str(prod_id)] = item
+    session['cart'] = cart
+    session.modified = True
+    return jsonify({'ok': True, 'cart_count': sum(i['qty'] for i in cart.values())})
+
+@app.route('/cart')
+def cart():
+    # endpoint name 'cart' used in templates via url_for('cart')
+    cart = session.get('cart', {})
+    items = list(cart.values())
+    total = sum(it['price'] * it['qty'] for it in items)
+    return render_template('cart.html', items=items, total=total)
+
+@app.route('/checkout', methods=['GET', 'POST'])
+def checkout():
+    cart = session.get('cart', {})
+    if not cart:
+        flash('El carrito está vacío.', 'warning')
+        return redirect(url_for('store'))
+    items = list(cart.values())
+    total = sum(it['price'] * it['qty'] for it in items)
+    if request.method == 'POST':
+        user_email = request.form.get('email', 'invitado@lungafit')
+        db = get_db()
+        cur = db.cursor()
+        cur.execute('INSERT INTO orders (user_id, items, total) VALUES (?, ?, ?)',
+                    (None, json.dumps(items), total))
+        db.commit()
+        session.pop('cart', None)
+        flash('Pago simulado realizado. ¡Gracias por tu compra!', 'success')
+        return render_template('checkout.html', success=True, total=total)
+    return render_template('checkout.html', success=False, total=total)
+
+@app.route('/clear_cart', methods=['POST'])
+def clear_cart():
+    session.pop('cart', None)
+    return redirect(url_for('store'))
+
+@app.route('/cart_count')
+def cart_count():
+    cart = session.get('cart', {})
+    return jsonify({'count': sum(i['qty'] for i in cart.values())})
+
+@app.route('/admin_panel')
+def admin_panel():
+    if not session.get('is_admin'):
+        flash('Acceso denegado. Solo administradores.', 'danger')
+        return redirect(url_for('index'))
+    return render_template('admin_panel.html', products=PRODUCTS)
+
+@app.route('/admin_add_product', methods=['POST'])
+def admin_add_product():
+    if not session.get('is_admin'):
+        return jsonify({'ok': False, 'msg': 'Acceso denegado'}), 403
+    name = request.form.get('name', '').strip()
+    desc = request.form.get('desc', '').strip()
+    price = request.form.get('price', '')
+    # handle uploaded file (img_file) or optional img URL
+    img_url = ''
+    file = request.files.get('img_file')
+    if file and file.filename:
+        filename = secure_filename(file.filename)
+        ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
+        if ext not in ALLOWED_EXTENSIONS:
+            flash('Solo se permiten imágenes .jpg/.jpeg', 'danger')
+            return redirect(url_for('admin_panel'))
+        unique_name = f"{uuid.uuid4().hex}.{ext}"
+        dest = UPLOAD_FOLDER / unique_name
+        file.save(str(dest))
+        img_url = f"/static/imagenes/{unique_name}"
+    else:
+        img_url = request.form.get('img', '').strip()
+
+    if not name or not desc or not price or not img_url:
+        flash('Completa todos los campos', 'danger')
+        return redirect(url_for('admin_panel'))
+    try:
+        price = float(price)
+    except ValueError:
+        flash('Precio debe ser un número válido', 'danger')
+        return redirect(url_for('admin_panel'))
+    new_id = max((p['id'] for p in PRODUCTS), default=0) + 1
+    PRODUCTS.append({'id': new_id, 'name': name, 'desc': desc, 'price': price, 'img': img_url})
+    flash(f'Producto "{name}" agregado exitosamente.', 'success')
+    return redirect(url_for('admin_panel'))
+
+@app.route('/admin_delete_product/<int:product_id>', methods=['POST'])
+def admin_delete_product(product_id):
+    if not session.get('is_admin'):
+        return jsonify({'ok': False, 'msg': 'Acceso denegado'}), 403
+    global PRODUCTS
+    PRODUCTS = [p for p in PRODUCTS if p['id'] != product_id]
+    flash('Producto eliminado exitosamente.', 'success')
+    return redirect(url_for('admin_panel'))
+
+# ---------- Run ----------
+if __name__ == '__main__':
+    with app.app_context():
+        init_db()
+    port = int(os.getenv('PORT', '5000'))
+    app.run(host='0.0.0.0', port=port, debug=True)
