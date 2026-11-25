@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+{% block content %}
+<h3>Pago virtual</h3>
+
+{% if success %}
+  <div class="alert alert-success">
+    Pago simulado exitoso. Total cobrado: <strong>{{ total|cop }}</strong>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('store') }}">Seguir comprando</a>
+{% else %}
+  <p>Total a pagar: <strong>{{ total|cop }}</strong></p>
+  <form method="post" class="row g-3">
+    <div class="col-12 col-md-6">
+      <label class="form-label">Correo (para recibo - opcional)</label>
+      <input name="email" class="form-control" type="email">
+    </div>
+    <div class="col-12 col-md-6">
+      <label class="form-label">Método de pago (simulado)</label>
+      <select class="form-select" name="method">
+        <option>Tarjeta de crédito (simulado)</option>
+        <option>Pago móvil (simulado)</option>
+      </select>
+    </div>
+    <div class="col-12">
+      <button class="btn btn-success">Pagar ahora (simulado)</button>
+      <a class="btn btn-link" href="{{ url_for('cart') }}">Volver al carrito</a>
+    </div>
+  </form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,20 @@
+/* estilos globales mínimos */
+body {
+  background: #f0dac0;
+  color: #3e2c1c;
+}
+.container {
+  background: transparent;
+}
+.nav-logo {
+  width: 48px;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid rgba(0,0,0,0.08);
+  background: #fff;
+  padding: 4px;
+}
+.card img {
+  height: 180px;
+  object-fit: cover;
+}

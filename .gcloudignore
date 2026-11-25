@@ -1,0 +1,23 @@
+# Git
+.git
+.gitignore
+
+# Local environment
+.venv/
+venv/
+lungafit25/
+__pycache__/
+*.pyc
+
+# Database and local files
+database.db
+*.db
+*.db.bak
+
+# Editor
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

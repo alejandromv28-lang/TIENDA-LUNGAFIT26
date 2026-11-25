@@ -1,0 +1,117 @@
+{% extends "layout.html" %}
+{% block content %}
+<h3>🔐 Panel de administrador</h3>
+<p>Bienvenido {{ session.get('user', 'Administrador') }}. <a href="{{ url_for('logout') }}" class="btn btn-sm btn-danger">Cerrar sesión</a></p>
+
+<div class="mt-4">
+  <h4>Agregar nuevo producto</h4>
+  <form method="POST" action="{{ url_for('admin_add_product') }}" class="card p-3 mb-4" enctype="multipart/form-data">
+    <div class="mb-3">
+      <label class="form-label">Nombre del producto</label>
+      <input type="text" class="form-control" name="name" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Descripción</label>
+      <textarea class="form-control" name="desc" rows="2" required></textarea>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Precio en pesos colombianos (COP)</label>
+      <input type="number" class="form-control" name="price" step="1" min="0" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Imagen (JPG) — arrastra o selecciona</label>
+      <div id="drop-area" class="border rounded p-3 text-center" style="background:#f8f9fa;">
+        <p id="drop-text" class="mb-2">Arrastra aquí tu imagen .jpg o haz clic para seleccionar</p>
+        <input id="img-file" type="file" name="img_file" accept=".jpg,.jpeg,image/jpeg" style="display:none;">
+        <button type="button" id="select-btn" class="btn btn-secondary btn-sm">Seleccionar archivo</button>
+        <div id="preview" class="mt-3"></div>
+      </div>
+      <small class="text-muted">También puedes pegar una URL pública (opcional)</small>
+      <input type="text" class="form-control mt-2" name="img" placeholder="http://... (opcional)">
+    </div>
+    <button type="submit" class="btn btn-success">Agregar producto</button>
+  </form>
+</div>
+
+<div class="mt-4">
+  <h4>Productos actuales</h4>
+  <table class="table table-striped">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nombre</th>
+        <th>Descripción</th>
+        <th>Precio (COP)</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in products %}
+      <tr>
+        <td>{{ p.id }}</td>
+        <td>
+          <form id="edit-product-{{ p.id }}" method="POST" action="{{ url_for('admin_update_product', product_id=p.id) }}">
+            <input class="form-control form-control-sm" name="name" value="{{ p.name }}" required>
+          </form>
+        </td>
+        <td>
+          <textarea class="form-control form-control-sm" name="desc" form="edit-product-{{ p.id }}" rows="2" required>{{ p.desc }}</textarea>
+        </td>
+        <td>
+          <input class="form-control form-control-sm" name="price" form="edit-product-{{ p.id }}" type="number" step="1" min="0" value="{{ p.price|int }}" required>
+          <input type="hidden" name="img" form="edit-product-{{ p.id }}" value="{{ p.img }}">
+          <small class="text-muted">{{ p.price|cop }}</small>
+        </td>
+        <td>
+          <button class="btn btn-sm btn-primary mb-1" type="submit" form="edit-product-{{ p.id }}">Guardar</button>
+          <form method="POST" action="{{ url_for('admin_delete_product', product_id=p.id) }}" style="display:inline;">
+            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('¿Eliminar este producto?');">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<a href="{{ url_for('store') }}" class="btn btn-outline-primary mt-3">Ir a la tienda</a>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  const drop = document.getElementById('drop-area')
+  const input = document.getElementById('img-file')
+  const selectBtn = document.getElementById('select-btn')
+  const preview = document.getElementById('preview')
+  const dropText = document.getElementById('drop-text')
+
+  function preventDefaults(e){ e.preventDefault(); e.stopPropagation(); }
+  ['dragenter','dragover','dragleave','drop'].forEach(evt => drop.addEventListener(evt, preventDefaults, false))
+
+  drop.addEventListener('drop', (e) => {
+    const dt = e.dataTransfer
+    const files = dt.files
+    if(files && files.length) handleFile(files[0])
+  })
+
+  drop.addEventListener('click', () => input.click())
+  selectBtn.addEventListener('click', () => input.click())
+
+  input.addEventListener('change', (e) => {
+    if(e.target.files && e.target.files[0]) handleFile(e.target.files[0])
+  })
+
+  function handleFile(file){
+    if(!file.type || !file.type.startsWith('image/')){ alert('Por favor selecciona una imagen JPG'); return }
+    // solo previsualización local; el archivo se enviará en el formulario
+    const reader = new FileReader()
+    reader.onload = function(ev){
+      preview.innerHTML = `<img src="${ev.target.result}" style="max-width:200px; max-height:150px;" />`
+      dropText.textContent = file.name
+    }
+    reader.readAsDataURL(file)
+  }
+})
+</script>
+{% endblock %}

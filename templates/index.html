@@ -1,0 +1,201 @@
+<style>
+  body {
+    background: linear-gradient(180deg, #87ceeb 0%, #d9f2ff 100%);
+  }
+  .hero-page {
+    min-height: calc(100vh - 120px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 0;
+  }
+  .hero {
+    max-width: 700px;
+    width: 100%;
+    background: rgba(255,255,255,0.92);
+    border-radius: 24px;
+    padding: 48px 32px;
+    text-align: center;
+    box-shadow: 0 24px 50px rgba(60, 40, 10, 0.18);
+    border: 1px solid rgba(158, 109, 61, 0.18);
+  }
+  .hero img {
+    max-width: 180px;
+    border-radius: 20px;
+    margin-bottom: 24px;
+  }
+  .hero h1 {
+    font-size: 4rem;
+    font-weight: 900;
+    margin-bottom: 18px;
+    color: #6c3d18;
+    text-shadow: 2px 2px 0 #f6d7b7, 4px 4px 8px rgba(0,0,0,0.18);
+  }
+  .hero p {
+    color: #5a3d21;
+    opacity: 0.9;
+    margin-bottom: 28px;
+    font-size: 1.15rem;
+  }
+  .home-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin-top: 20px;
+  }
+  .home-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 140px;
+    min-height: 28px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #a7dff7 0%, #7ecaf1 100%);
+    border: 1px solid rgba(18, 88, 130, 0.18);
+    color: #0e3250 !important;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 0.85rem;
+    box-shadow: 0 8px 18px rgba(27, 109, 156, 0.18);
+  }
+  button.home-action {
+    cursor: pointer;
+  }
+  .access-panel {
+    display: none;
+    max-width: 420px;
+    margin: 18px auto 0;
+    padding: 18px;
+    border-radius: 14px;
+    background: #f7fbfd;
+    border: 1px solid #d8e7ef;
+    text-align: left;
+  }
+  .access-panel.active { display: block; }
+  .access-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .access-tab {
+    border: 1px solid #9dcce4;
+    background: #fff;
+    color: #0e3250;
+    border-radius: 8px;
+    padding: 8px;
+    font-weight: 700;
+  }
+  .access-tab.active {
+    background: #7ecaf1;
+    border-color: #7ecaf1;
+  }
+  .access-form { display: none; }
+  .access-form.active { display: block; }
+  .whatsapp-section {
+    margin-top: 40px;
+    padding-top: 30px;
+    border-top: 2px solid #e0e0e0;
+  }
+  .whatsapp-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: linear-gradient(135deg, #25d366 0%, #20ba5f 100%);
+    color: white !important;
+    padding: 14px 28px;
+    border-radius: 50px;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .whatsapp-number {
+    font-size: 1.2rem;
+    color: #25d366;
+    font-weight: 700;
+  }
+  .qr-container img {
+    max-width: 250px;
+    width: 100%;
+    height: auto;
+    border: 3px solid #25d366;
+    border-radius: 12px;
+    padding: 10px;
+    background: white;
+  }
+  @media (max-width: 767px) {
+    .hero { padding: 32px 24px; }
+    .hero h1 { font-size: 3rem; }
+  }
+</style>
+
+<div class="hero-page">
+  <div class="hero">
+    <img src="{{ url_for('static', filename='20200604_082926.jpg') }}" alt="LUNGAFIT logo">
+    <h1>LUNGAFIT</h1>
+    <p>Tu tienda de suplementos deportivos — compra fácil y rápido desde PC o móvil</p>
+
+    <div class="home-actions">
+      <button type="button" class="home-action" data-open-access="register">📝 Crear nueva cuenta</button>
+      <button type="button" class="home-action" data-open-access="login">👤 Ingresar como usuario</button>
+      <a href="{{ url_for('admin_login') }}" class="home-action">🔐 Ingresar como administrador</a>
+      <a href="{{ url_for('store') }}" class="home-action">🛍️ Entrar como invitado</a>
+    </div>
+
+    <div class="access-panel" id="access-panel">
+      <div class="access-tabs">
+        <button type="button" class="access-tab" data-access-tab="register">Crear cuenta</button>
+        <button type="button" class="access-tab" data-access-tab="login">Ingresar</button>
+      </div>
+
+      <form class="access-form" id="register-form" action="{{ url_for('register') }}" method="POST">
+        <input class="form-control mb-2" name="username" placeholder="Usuario" required>
+        <input class="form-control mb-2" name="email" type="email" placeholder="Correo" required>
+        <input class="form-control mb-2" name="password" type="password" placeholder="Contraseña" required>
+        <button class="btn btn-primary w-100">Registrarme</button>
+      </form>
+
+      <form class="access-form" id="login-form" action="{{ url_for('login') }}" method="POST">
+        <input class="form-control mb-2" name="username" placeholder="Usuario" required>
+        <input class="form-control mb-2" name="password" type="password" placeholder="Contraseña" required>
+        <button class="btn btn-primary w-100">Ingresar</button>
+      </form>
+    </div>
+
+    <div class="whatsapp-section">
+      <p class="whatsapp-number">📱 3156160270</p>
+      <a href="https://wa.me/message/VHIXIXBI3HHWG1" target="_blank" class="whatsapp-btn">💬 Contáctanos por WhatsApp</a>
+      <p style="color: #999; font-size: 0.9rem; margin-top: 12px;">Escanea el código QR o haz clic en el botón</p>
+      <div class="qr-container">
+        <img src="{{ url_for('static', filename='imagenes/whatsapp_qr.jpeg') }}?v=5" alt="WhatsApp QR Code" loading="lazy" width="250" height="250">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function showAccess(mode) {
+    const panel = document.getElementById('access-panel');
+    panel.classList.add('active');
+
+    document.querySelectorAll('.access-tab').forEach(tab => {
+      tab.classList.toggle('active', tab.dataset.accessTab === mode);
+    });
+
+    document.querySelectorAll('.access-form').forEach(form => {
+      form.classList.remove('active');
+    });
+
+    document.getElementById(mode + '-form').classList.add('active');
+  }
+
+  document.querySelectorAll('[data-open-access]').forEach(button => {
+    button.addEventListener('click', () => showAccess(button.dataset.openAccess));
+  });
+
+  document.querySelectorAll('[data-access-tab]').forEach(tab => {
+    tab.addEventListener('click', () => showAccess(tab.dataset.accessTab));
+  });
+</script>
+

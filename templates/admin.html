@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+{% block content %}
+<h2>Panel de Administración</h2>
+<p>Solo los administradores pueden ver esto.</p>
+<a href="{{ url_for('store') }}" class="btn btn-secondary mb-3">Volver a la tienda</a>
+<hr>
+<h4>Productos</h4>
+<table class="table table-bordered">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Nombre</th>
+      <th>Precio</th>
+      <th>Acciones</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in products %}
+    <tr>
+      <td>{{ p.id }}</td>
+      <td>{{ p.name }}</td>
+      <td>{{ p.price|cop }}</td>
+      <td>
+        <a href="#" class="btn btn-sm btn-warning disabled">Editar</a>
+        <a href="#" class="btn btn-sm btn-danger disabled">Eliminar</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<a href="#" class="btn btn-success disabled">Añadir producto</a>
+<p class="text-muted mt-2">(Funcionalidad de edición/agregado puede implementarse después)</p>
+{% endblock %}

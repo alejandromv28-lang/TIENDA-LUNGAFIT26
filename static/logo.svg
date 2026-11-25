@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#b36b18" />
+      <stop offset="100%" stop-color="#7a3f14" />
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="40" fill="#fff8ef" />
+  <path d="M50 50 H90 L110 100 H70 L50 50 Z" fill="url(#g)" />
+  <path d="M110 50 H150 L130 100 H90 L110 50 Z" fill="url(#g)" />
+  <text x="100" y="160" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" fill="#5a3d21" text-anchor="middle">LUNGAFIT</text>
+</svg>

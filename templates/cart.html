@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+{% block content %}
+<h3>Carrito</h3>
+{% if items %}
+<table class="table">
+  <thead><tr><th>Producto</th><th>Precio</th><th>Cantidad</th><th>Subtotal</th></tr></thead>
+  <tbody>
+    {% for it in items %}
+    <tr>
+      <td><img src="{{ it.img }}" style="height:48px; width:64px; object-fit:cover; margin-right:8px;"> {{ it.name }}</td>
+      <td>{{ it.price|cop }}</td>
+      <td>{{ it.qty }}</td>
+      <td>{{ (it.price * it.qty)|cop }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<div class="d-flex justify-content-between align-items-center">
+  <form action="{{ url_for('clear_cart') }}" method="post">
+    <button class="btn btn-outline-danger">Vaciar carrito</button>
+  </form>
+  <div>
+    <strong>Total: {{ total|cop }}</strong>
+    <a class="btn btn-success ms-3" href="{{ url_for('checkout') }}">Realizar pago virtual</a>
+  </div>
+</div>
+{% else %}
+<p>Tu carrito está vacío. <a href="{{ url_for('store') }}">Ir a la tienda</a></p>
+{% endif %}
+{% endblock %}

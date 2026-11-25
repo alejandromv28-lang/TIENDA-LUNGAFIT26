@@ -1,0 +1,26 @@
+INSTRUCCIONES PARA GUARDAR LA IMAGEN QR DE WHATSAPP
+====================================================
+
+1. La imagen del QR que compartiste en la captura de pantalla debe guardarse como:
+   static/imagenes/whatsapp_qr.jpg
+
+2. Pasos para guardar la imagen:
+   a) Abre la captura de pantalla que compartiste
+   b) Guárdala como archivo JPG o PNG
+   c) Renómbrala a "whatsapp_qr.jpg"
+   d) Colócala en la carpeta: static/imagenes/
+
+3. Alternativa: Si prefieres generar un código QR dinámico:
+   - El código QR apuntará a: https://wa.me/message/VHIXIXBI3HHWG1
+   - Puedes usar cualquier generador QR en línea como:
+     * qr-code-generator.com
+     * goqr.me
+     * Escanear con tu teléfono el enlace wa.me
+
+Una vez que tengas la imagen guardada en static/imagenes/whatsapp_qr.jpg,
+la página principal mostrará automáticamente:
+- El número: 3156160270
+- Un botón verde de WhatsApp
+- La imagen QR escaneable
+
+¡El cambio ya está en el código HTML y CSS, solo falta la imagen!
