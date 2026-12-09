@@ -4,10 +4,10 @@
 <p>Bienvenido {{ session.get('user', 'Administrador') }}. <a href="{{ url_for('logout') }}" class="btn btn-sm btn-danger">Cerrar sesión</a></p>
 
 <div class="mt-4">
-  <h4>Agregar nuevo producto</h4>
+  <h4>Agregar nuevo <span class="product-highlight">producto</span></h4>
   <form method="POST" action="{{ url_for('admin_add_product') }}" class="card p-3 mb-4" enctype="multipart/form-data">
     <div class="mb-3">
-      <label class="form-label">Nombre del producto</label>
+      <label class="form-label">Nombre del <span class="product-highlight">producto</span></label>
       <input type="text" class="form-control" name="name" required>
     </div>
     <div class="mb-3">
@@ -29,12 +29,12 @@
       <small class="text-muted">También puedes pegar una URL pública (opcional)</small>
       <input type="text" class="form-control mt-2" name="img" placeholder="http://... (opcional)">
     </div>
-    <button type="submit" class="btn btn-success">Agregar producto</button>
+    <button type="submit" class="btn btn-success">Agregar <span class="product-highlight">producto</span></button>
   </form>
 </div>
 
 <div class="mt-4">
-  <h4>Productos actuales</h4>
+  <h4><span class="product-highlight">Productos</span> actuales</h4>
   <table class="table table-striped">
     <thead>
       <tr>
@@ -65,7 +65,7 @@
         <td>
           <button class="btn btn-sm btn-primary mb-1" type="submit" form="edit-product-{{ p.id }}">Guardar</button>
           <form method="POST" action="{{ url_for('admin_delete_product', product_id=p.id) }}" style="display:inline;">
-            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('¿Eliminar este producto?');">Eliminar</button>
+            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('¿Confirmas la eliminación?');">Eliminar</button>
           </form>
         </td>
       </tr>

@@ -6,15 +6,18 @@ document.addEventListener("DOMContentLoaded", function() {
       e.preventDefault();
       const data = new FormData(form);
       fetch("/add_to_cart", { method: "POST", body: data })
-        .then(res => res.json())
+        .then(async res => {
+          const json = await res.json();
+          if (!res.ok) throw new Error(json.msg || "No se pudo agregar");
+          return json;
+        })
         .then(json => {
           if (json.ok) {
             updateCartCount();
-            alert("Producto agregado al carrito");
-          } else {
-            alert("Error al agregar: " + (json.msg || ""));
+            alert("Agregado al carrito");
           }
-        });
+        })
+        .catch(error => alert(error.message));
     });
   });
 

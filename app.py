@@ -3,11 +3,15 @@ import sqlite3
 from pathlib import Path
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
+from markupsafe import Markup, escape
+from dotenv import load_dotenv
 import uuid
 import json
 import os
+import re
 
 BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
 DB_PATH = BASE_DIR / "database.db"
 UPLOAD_FOLDER = BASE_DIR / 'static' / 'imagenes'
 ALLOWED_EXTENSIONS = {'jpg', 'jpeg'}
@@ -99,6 +103,20 @@ def format_cop(value):
 
 
 app.jinja_env.filters['cop'] = format_cop
+
+
+def highlight_product(value):
+    escaped_value = str(escape(value))
+    highlighted = re.sub(
+        r'\bproductos?\b',
+        lambda match: f'<span class="product-highlight">{match.group(0)}</span>',
+        escaped_value,
+        flags=re.IGNORECASE
+    )
+    return Markup(highlighted)
+
+
+app.jinja_env.filters['highlight_product'] = highlight_product
 with app.app_context():
     PRODUCTS = load_products()
 
@@ -185,11 +203,15 @@ def add_to_cart():
         qty = int(request.form.get('quantity', 1))
     except Exception:
         return jsonify({'ok': False, 'msg': 'Datos inválidos'}), 400
+    if qty < 1 or qty > 99:
+        return jsonify({'ok': False, 'msg': 'La cantidad debe estar entre 1 y 99'}), 400
     product = next((p for p in PRODUCTS if p['id'] == prod_id), None)
     if product is None:
-        return jsonify({'ok': False, 'msg': 'Producto no encontrado'}), 404
+        return jsonify({'ok': False, 'msg': 'Artículo no encontrado'}), 404
     cart = session.get('cart', {})
     item = cart.get(str(prod_id), {'id': product['id'], 'name': product['name'], 'price': product['price'], 'qty': 0, 'img': product['img']})
+    if item['qty'] + qty > 99:
+        return jsonify({'ok': False, 'msg': 'La cantidad máxima por producto es 99'}), 400
     item['qty'] += qty
     cart[str(prod_id)] = item
     session['cart'] = cart
@@ -272,6 +294,9 @@ def admin_add_product():
     except ValueError:
         flash('Precio debe ser un número válido', 'danger')
         return redirect(url_for('admin_panel'))
+    if price < 0:
+        flash('El precio no puede ser negativo', 'danger')
+        return redirect(url_for('admin_panel'))
     new_id = max((p['id'] for p in PRODUCTS), default=0) + 1
     db = get_db()
     db.execute(
@@ -301,6 +326,9 @@ def admin_update_product(product_id):
         price = float(price_text)
     except ValueError:
         flash('Precio debe ser un número válido.', 'danger')
+        return redirect(url_for('admin_panel'))
+    if price < 0:
+        flash('El precio no puede ser negativo.', 'danger')
         return redirect(url_for('admin_panel'))
 
     db = get_db()

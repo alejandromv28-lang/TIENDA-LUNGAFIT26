@@ -36,7 +36,7 @@
       {% if messages %}
         {% for cat, msg in messages %}
           <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
-            {{ msg }}
+            {{ msg|highlight_product }}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
           </div>
         {% endfor %}

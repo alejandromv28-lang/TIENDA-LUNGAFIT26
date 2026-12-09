@@ -4,7 +4,7 @@
 <p>Solo los administradores pueden ver esto.</p>
 <a href="{{ url_for('store') }}" class="btn btn-secondary mb-3">Volver a la tienda</a>
 <hr>
-<h4>Productos</h4>
+<h4><span class="product-highlight">Productos</span></h4>
 <table class="table table-bordered">
   <thead>
     <tr>
@@ -28,6 +28,6 @@
     {% endfor %}
   </tbody>
 </table>
-<a href="#" class="btn btn-success disabled">Añadir producto</a>
+<a href="#" class="btn btn-success disabled">Añadir <span class="product-highlight">producto</span></a>
 <p class="text-muted mt-2">(Funcionalidad de edición/agregado puede implementarse después)</p>
 {% endblock %}
