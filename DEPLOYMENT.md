@@ -51,6 +51,8 @@ En el dashboard de Render:
 |----------|-------|
 | `FLASK_ENV` | `production` |
 | `FLASK_SECRET` | Genera una clave segura (ej: `openssl rand -base64 32`) |
+| `ADMIN_USERNAME` | Usuario administrador (obligatorio para producción) |
+| `ADMIN_PASSWORD` | Contraseña administrativa segura (obligatoria para producción) |
 
 **Importante**: Cambia la contraseña del admin antes de desplegar:
 - Usuario: `aminav`

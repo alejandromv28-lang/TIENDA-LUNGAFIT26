@@ -12,12 +12,13 @@ import re
 
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
-DB_PATH = BASE_DIR / "database.db"
+DB_PATH = Path(os.getenv('DATABASE_PATH', str(BASE_DIR / "database.db"))).resolve()
 UPLOAD_FOLDER = BASE_DIR / 'static' / 'imagenes'
 ALLOWED_EXTENSIONS = {'jpg', 'jpeg'}
 
 # ensure upload folder exists
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 app = Flask(__name__, template_folder='templates')
 app.secret_key = os.getenv('FLASK_SECRET', 'cambiame_por_una_clave_segura')
@@ -121,6 +122,10 @@ with app.app_context():
     PRODUCTS = load_products()
 
 # ---------- Routes ----------
+@app.route('/health')
+def health():
+    return jsonify({'status': 'ok'}), 200
+
 @app.route('/')
 def index():
     return render_template('index.html')
