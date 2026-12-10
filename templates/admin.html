@@ -1,6 +1,7 @@
 {% extends "layout.html" %}
 {% block content %}
 <h2>Panel de Administración</h2>
+<script>window.location.replace('{{ url_for("admin_panel") }}');</script>
 <p>Solo los administradores pueden ver esto.</p>
 <a href="{{ url_for('store') }}" class="btn btn-secondary mb-3">Volver a la tienda</a>
 <hr>
@@ -21,13 +22,12 @@
       <td>{{ p.name }}</td>
       <td>{{ p.price|cop }}</td>
       <td>
-        <a href="#" class="btn btn-sm btn-warning disabled">Editar</a>
-        <a href="#" class="btn btn-sm btn-danger disabled">Eliminar</a>
+        <a href="{{ url_for('admin_panel') }}" class="btn btn-sm btn-warning">Editar</a>
+        <a href="{{ url_for('admin_panel') }}" class="btn btn-sm btn-danger">Eliminar</a>
       </td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
-<a href="#" class="btn btn-success disabled">Añadir <span class="product-highlight">producto</span></a>
-<p class="text-muted mt-2">(Funcionalidad de edición/agregado puede implementarse después)</p>
+<a href="{{ url_for('admin_panel') }}" class="btn btn-success">Añadir o administrar <span class="product-highlight">productos</span></a>
 {% endblock %}

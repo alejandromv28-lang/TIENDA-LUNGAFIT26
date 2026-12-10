@@ -50,22 +50,34 @@
     <tbody>
       {% for p in products %}
       <tr>
-        <td>{{ p.id }}</td>
         <td>
-          <form id="edit-product-{{ p.id }}" method="POST" action="{{ url_for('admin_update_product', product_id=p.id) }}">
-            <input class="form-control form-control-sm" name="name" value="{{ p.name }}" required>
-          </form>
+          <form id="edit-product-{{ p.id }}" method="POST" action="{{ url_for('admin_update_product', product_id=p.id) }}" enctype="multipart/form-data"></form>
+          {{ p.id }}
         </td>
         <td>
-          <textarea class="form-control form-control-sm" name="desc" form="edit-product-{{ p.id }}" rows="2" required>{{ p.desc }}</textarea>
+          <input class="form-control form-control-sm product-edit-field" name="name" form="edit-product-{{ p.id }}" value="{{ p.name }}" required readonly>
         </td>
         <td>
-          <input class="form-control form-control-sm" name="price" form="edit-product-{{ p.id }}" type="number" step="1" min="0" value="{{ p.price|int }}" required>
-          <input type="hidden" name="img" form="edit-product-{{ p.id }}" value="{{ p.img }}">
+          <textarea class="form-control form-control-sm product-edit-field" name="desc" form="edit-product-{{ p.id }}" rows="2" required readonly>{{ p.desc }}</textarea>
+          {% for image in p.images %}
+          <input class="form-control form-control-sm mt-2 product-edit-field" name="img{{ loop.index }}" form="edit-product-{{ p.id }}" value="{{ image }}" placeholder="URL imagen {{ loop.index }}" readonly>
+          {% endfor %}
+          {% if p.images|length < 3 %}
+            {% for index in range(p.images|length + 1, 4) %}
+            <input class="form-control form-control-sm mt-2 product-edit-field" name="img{{ index }}" form="edit-product-{{ p.id }}" value="" placeholder="URL imagen {{ index }} (opcional)" readonly>
+            {% endfor %}
+          {% endif %}
+          <input class="form-control form-control-sm mt-2 product-edit-field" type="file" name="edit_img_files" form="edit-product-{{ p.id }}" accept=".jpg,.jpeg,image/jpeg" multiple disabled>
+        </td>
+        <td>
+          <input class="form-control form-control-sm product-edit-field" name="price" form="edit-product-{{ p.id }}" type="number" step="1" min="0" value="{{ p.price|int }}" required readonly>
           <small class="text-muted">{{ p.price|cop }}</small>
         </td>
         <td>
-          <button class="btn btn-sm btn-primary mb-1" type="submit" form="edit-product-{{ p.id }}">Guardar</button>
+          <div class="d-flex flex-wrap gap-1">
+            <button class="btn btn-sm btn-warning edit-product-button" type="button" data-form="edit-product-{{ p.id }}">Editar</button>
+            <button class="btn btn-sm btn-primary save-product-button" type="submit" form="edit-product-{{ p.id }}" disabled>Guardar</button>
+          </div>
           <form method="POST" action="{{ url_for('admin_delete_product', product_id=p.id) }}" style="display:inline;">
             <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('¿Confirmas la eliminación?');">Eliminar</button>
           </form>
@@ -82,6 +94,40 @@
 {% block scripts %}
 <script>
 document.addEventListener('DOMContentLoaded', function(){
+  document.querySelectorAll('.edit-product-button').forEach(button => {
+    button.addEventListener('click', function(){
+      const row = button.closest('tr')
+      const fields = row.querySelectorAll('.product-edit-field')
+      const saveButton = row.querySelector('.save-product-button')
+      const editing = button.dataset.editing === 'true'
+
+      if(editing){
+        fields.forEach(field => {
+          if(field.dataset.originalValue !== undefined){
+            field.value = field.dataset.originalValue
+          }
+        })
+      } else {
+        fields.forEach(field => {
+          if(field.type !== 'file'){
+            field.dataset.originalValue = field.value
+          }
+        })
+      }
+
+      fields.forEach(field => {
+        if(field.type === 'file'){
+          field.disabled = editing
+        } else {
+          field.readOnly = editing
+        }
+      })
+      saveButton.disabled = editing
+      button.dataset.editing = editing ? 'false' : 'true'
+      button.textContent = editing ? 'Editar' : 'Cancel editar'
+    })
+  })
+
   const drop = document.getElementById('drop-area')
   const input = document.getElementById('img-files')
   const selectBtn = document.getElementById('select-btn')

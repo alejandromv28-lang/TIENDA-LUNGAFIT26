@@ -290,6 +290,12 @@ def cart_count():
     cart = session.get('cart', {})
     return jsonify({'count': sum(i['qty'] for i in cart.values())})
 
+@app.route('/admin')
+def admin():
+    if session.get('is_admin'):
+        return redirect(url_for('admin_panel'))
+    return redirect(url_for('admin_login'))
+
 @app.route('/admin_panel')
 def admin_panel():
     if not session.get('is_admin'):
@@ -353,7 +359,6 @@ def admin_update_product(product_id):
     name = request.form.get('name', '').strip()
     desc = request.form.get('desc', '').strip()
     price_text = request.form.get('price', '').strip()
-    image = request.form.get('img', '').strip()
 
     if not name or not desc or not price_text:
         flash('Completa nombre, descripción y precio.', 'danger')
@@ -369,16 +374,41 @@ def admin_update_product(product_id):
         return redirect(url_for('admin_panel'))
 
     db = get_db()
-    if image:
-        db.execute(
-            "UPDATE products SET name = ?, description = ?, price = ?, image = ? WHERE id = ?",
-            (name, desc, price, image, product_id)
-        )
-    else:
-        db.execute(
-            "UPDATE products SET name = ?, description = ?, price = ? WHERE id = ?",
-            (name, desc, price, product_id)
-        )
+    current = db.execute(
+        "SELECT image, image2, image3 FROM products WHERE id = ?",
+        (product_id,)
+    ).fetchone()
+    if not current:
+        flash('El producto no existe.', 'danger')
+        return redirect(url_for('admin_panel'))
+
+    image_urls = [
+        request.form.get('img1', '').strip(),
+        request.form.get('img2', '').strip(),
+        request.form.get('img3', '').strip(),
+    ]
+    for index, url in enumerate(image_urls):
+        if not url:
+            image_urls[index] = [current['image'], current['image2'], current['image3']][index]
+
+    uploaded_files = request.files.getlist('edit_img_files')[:3]
+    for index, file in enumerate(uploaded_files):
+        if not file or not file.filename:
+            continue
+        filename = secure_filename(file.filename)
+        ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
+        if ext not in ALLOWED_EXTENSIONS:
+            flash('Solo se permiten imágenes .jpg/.jpeg', 'danger')
+            return redirect(url_for('admin_panel'))
+        unique_name = f"{uuid.uuid4().hex}.{ext}"
+        file.save(str(UPLOAD_FOLDER / unique_name))
+        image_urls[index] = f"/static/imagenes/{unique_name}"
+
+    image_urls += ['', '', '']
+    db.execute(
+        "UPDATE products SET name = ?, description = ?, price = ?, image = ?, image2 = ?, image3 = ? WHERE id = ?",
+        (name, desc, price, image_urls[0], image_urls[1], image_urls[2], product_id)
+    )
     db.commit()
     PRODUCTS[:] = load_products()
     flash('Producto modificado y guardado.', 'success')
