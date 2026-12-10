@@ -43,4 +43,29 @@
   {% endfor %}
 </div>
 {% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  let catalogSignature = '';
+
+  async function refreshCatalogIfChanged(){
+    try{
+      const response = await fetch('/api/products', {cache: 'no-store'});
+      if(!response.ok) return;
+      const data = await response.json();
+      const signature = JSON.stringify(data.products);
+      if(catalogSignature && catalogSignature !== signature){
+        window.location.reload();
+        return;
+      }
+      catalogSignature = signature;
+    }catch(error){ }
+  }
+
+  refreshCatalogIfChanged();
+  setInterval(refreshCatalogIfChanged, 3000);
+})();
+</script>
+{% endblock %}
 """

@@ -41,6 +41,13 @@ else:
 
 app.secret_key = FLASK_SECRET
 
+@app.after_request
+def disable_catalog_cache(response):
+    if request.path in ('/store', '/admin_panel', '/api/products'):
+        response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        response.headers['Pragma'] = 'no-cache'
+    return response
+
 # ---------- Database helpers ----------
 
 def get_db():
@@ -147,8 +154,6 @@ def highlight_product(value):
 
 
 app.jinja_env.filters['highlight_product'] = highlight_product
-with app.app_context():
-    PRODUCTS = load_products()
 
 # ---------- Routes ----------
 @app.route('/health')
@@ -228,7 +233,11 @@ def logout():
 
 @app.route('/store')
 def store():
-    return render_template('store.html', products=PRODUCTS)
+    return render_template('store.html', products=load_products())
+
+@app.route('/api/products')
+def api_products():
+    return jsonify({'ok': True, 'products': load_products()})
 
 @app.route('/add_to_cart', methods=['POST'])
 def add_to_cart():
@@ -239,7 +248,7 @@ def add_to_cart():
         return jsonify({'ok': False, 'msg': 'Datos inválidos'}), 400
     if qty < 1 or qty > 99:
         return jsonify({'ok': False, 'msg': 'La cantidad debe estar entre 1 y 99'}), 400
-    product = next((p for p in PRODUCTS if p['id'] == prod_id), None)
+    product = next((p for p in load_products() if p['id'] == prod_id), None)
     if product is None:
         return jsonify({'ok': False, 'msg': 'Artículo no encontrado'}), 404
     cart = session.get('cart', {})
@@ -301,7 +310,7 @@ def admin_panel():
     if not session.get('is_admin'):
         flash('Acceso denegado. Solo administradores.', 'danger')
         return redirect(url_for('index'))
-    return render_template('admin_panel.html', products=PRODUCTS)
+    return render_template('admin_panel.html', products=load_products())
 
 @app.route('/admin_add_product', methods=['POST'])
 def admin_add_product():
@@ -339,15 +348,14 @@ def admin_add_product():
     if price < 0:
         flash('El precio no puede ser negativo', 'danger')
         return redirect(url_for('admin_panel'))
-    new_id = max((p['id'] for p in PRODUCTS), default=0) + 1
     db = get_db()
+    new_id = db.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM products").fetchone()[0]
     image_urls += ['', '', '']
     db.execute(
         "INSERT INTO products (id, name, description, price, image, image2, image3) VALUES (?, ?, ?, ?, ?, ?, ?)",
         (new_id, name, desc, price, image_urls[0], image_urls[1], image_urls[2])
     )
     db.commit()
-    PRODUCTS[:] = load_products()
     flash(f'Producto "{name}" agregado exitosamente.', 'success')
     return redirect(url_for('admin_panel'))
 
@@ -410,7 +418,6 @@ def admin_update_product(product_id):
         (name, desc, price, image_urls[0], image_urls[1], image_urls[2], product_id)
     )
     db.commit()
-    PRODUCTS[:] = load_products()
     flash('Producto modificado y guardado.', 'success')
     return redirect(url_for('admin_panel'))
 
@@ -421,7 +428,6 @@ def admin_delete_product(product_id):
     db = get_db()
     db.execute("DELETE FROM products WHERE id = ?", (product_id,))
     db.commit()
-    PRODUCTS[:] = load_products()
     flash('Producto eliminado exitosamente.', 'success')
     return redirect(url_for('admin_panel'))
 

@@ -94,6 +94,25 @@
 {% block scripts %}
 <script>
 document.addEventListener('DOMContentLoaded', function(){
+  let catalogSignature = '';
+
+  async function refreshPanelIfChanged(){
+    try{
+      const response = await fetch('/api/products', {cache: 'no-store'});
+      if(!response.ok) return;
+      const data = await response.json();
+      const signature = JSON.stringify(data.products);
+      if(catalogSignature && catalogSignature !== signature){
+        window.location.reload();
+        return;
+      }
+      catalogSignature = signature;
+    }catch(error){ }
+  }
+
+  refreshPanelIfChanged();
+  setInterval(refreshPanelIfChanged, 3000);
+
   document.querySelectorAll('.edit-product-button').forEach(button => {
     button.addEventListener('click', function(){
       const row = button.closest('tr')
