@@ -5,7 +5,27 @@
   {% for p in products %}
   <div class="col-12 col-sm-6 col-md-4 mb-4">
     <div class="card h-100">
+      {% if p.images|length > 1 %}
+      <div id="carousel-{{ p.id }}" class="carousel slide" data-bs-ride="false">
+        <div class="carousel-inner">
+          {% for image in p.images %}
+          <div class="carousel-item {% if loop.first %}active{% endif %}">
+            <img src="{{ image }}" class="card-img-top" alt="{{ p.name }} imagen {{ loop.index }}">
+          </div>
+          {% endfor %}
+        </div>
+        <button class="carousel-control-prev" type="button" data-bs-target="#carousel-{{ p.id }}" data-bs-slide="prev">
+          <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+          <span class="visually-hidden">Anterior</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#carousel-{{ p.id }}" data-bs-slide="next">
+          <span class="carousel-control-next-icon" aria-hidden="true"></span>
+          <span class="visually-hidden">Siguiente</span>
+        </button>
+      </div>
+      {% else %}
       <img src="{{ p.img }}" class="card-img-top" alt="{{ p.name }}">
+      {% endif %}
       <div class="card-body d-flex flex-column">
         <h5 class="card-title">{{ p.name }}</h5>
         <p class="card-text">{{ p.desc }}</p>

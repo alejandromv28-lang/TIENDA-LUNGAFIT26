@@ -19,15 +19,17 @@
       <input type="number" class="form-control" name="price" step="1" min="0" required>
     </div>
     <div class="mb-3">
-      <label class="form-label">Imagen (JPG) — arrastra o selecciona</label>
+      <label class="form-label">Imágenes (JPG) — hasta 3</label>
       <div id="drop-area" class="border rounded p-3 text-center" style="background:#f8f9fa;">
-        <p id="drop-text" class="mb-2">Arrastra aquí tu imagen .jpg o haz clic para seleccionar</p>
-        <input id="img-file" type="file" name="img_file" accept=".jpg,.jpeg,image/jpeg" style="display:none;">
-        <button type="button" id="select-btn" class="btn btn-secondary btn-sm">Seleccionar archivo</button>
-        <div id="preview" class="mt-3"></div>
+        <p id="drop-text" class="mb-2">Arrastra hasta 3 imágenes .jpg o haz clic para seleccionar</p>
+        <input id="img-files" type="file" name="img_files" accept=".jpg,.jpeg,image/jpeg" multiple style="display:none;">
+        <button type="button" id="select-btn" class="btn btn-secondary btn-sm">Seleccionar archivos</button>
+        <div id="preview" class="mt-3 d-flex justify-content-center gap-2"></div>
       </div>
-      <small class="text-muted">También puedes pegar una URL pública (opcional)</small>
-      <input type="text" class="form-control mt-2" name="img" placeholder="http://... (opcional)">
+      <small class="text-muted">También puedes pegar hasta 3 URLs públicas (opcional)</small>
+      <input type="text" class="form-control mt-2" name="img" placeholder="http://... (imagen 1)">
+      <input type="text" class="form-control mt-2" name="img" placeholder="http://... (imagen 2, opcional)">
+      <input type="text" class="form-control mt-2" name="img" placeholder="http://... (imagen 3, opcional)">
     </div>
     <button type="submit" class="btn btn-success">Agregar <span class="product-highlight">producto</span></button>
   </form>
@@ -81,7 +83,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function(){
   const drop = document.getElementById('drop-area')
-  const input = document.getElementById('img-file')
+  const input = document.getElementById('img-files')
   const selectBtn = document.getElementById('select-btn')
   const preview = document.getElementById('preview')
   const dropText = document.getElementById('drop-text')
@@ -90,27 +92,31 @@ document.addEventListener('DOMContentLoaded', function(){
   ['dragenter','dragover','dragleave','drop'].forEach(evt => drop.addEventListener(evt, preventDefaults, false))
 
   drop.addEventListener('drop', (e) => {
-    const dt = e.dataTransfer
-    const files = dt.files
-    if(files && files.length) handleFile(files[0])
+    const files = e.dataTransfer.files
+    if(files && files.length){
+      try{ input.files = files } catch(error){ }
+      handleFiles(files)
+    }
   })
 
   drop.addEventListener('click', () => input.click())
   selectBtn.addEventListener('click', () => input.click())
 
-  input.addEventListener('change', (e) => {
-    if(e.target.files && e.target.files[0]) handleFile(e.target.files[0])
-  })
+  input.addEventListener('change', (e) => handleFiles(e.target.files))
 
-  function handleFile(file){
-    if(!file.type || !file.type.startsWith('image/')){ alert('Por favor selecciona una imagen JPG'); return }
-    // solo previsualización local; el archivo se enviará en el formulario
-    const reader = new FileReader()
-    reader.onload = function(ev){
-      preview.innerHTML = `<img src="${ev.target.result}" style="max-width:200px; max-height:150px;" />`
-      dropText.textContent = file.name
-    }
-    reader.readAsDataURL(file)
+  function handleFiles(files){
+    const selected = Array.from(files).slice(0, 3)
+    if(files.length > 3){ alert('Solo puedes subir hasta 3 imágenes'); }
+    preview.innerHTML = ''
+    dropText.textContent = selected.length ? `${selected.length} imagen(es) seleccionada(s)` : 'Arrastra hasta 3 imágenes .jpg o haz clic para seleccionar'
+    selected.forEach(file => {
+      if(!file.type || !file.type.startsWith('image/')){ alert('Por favor selecciona solo imágenes JPG'); return }
+      const reader = new FileReader()
+      reader.onload = function(ev){
+        preview.insertAdjacentHTML('beforeend', `<img src="${ev.target.result}" style="width:120px; height:90px; object-fit:cover;" />`)
+      }
+      reader.readAsDataURL(file)
+    })
   }
 })
 </script>

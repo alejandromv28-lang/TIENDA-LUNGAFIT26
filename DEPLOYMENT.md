@@ -54,9 +54,7 @@ En el dashboard de Render:
 | `ADMIN_USERNAME` | Usuario administrador (obligatorio para producción) |
 | `ADMIN_PASSWORD` | Contraseña administrativa segura (obligatoria para producción) |
 
-**Importante**: Cambia la contraseña del admin antes de desplegar:
-- Usuario: `aminav`
-- Contraseña actual: `mina0829*` (en `app.py` línea admin_login)
+**Importante**: Configura en el proveedor un usuario y una contraseña administrativos seguros. No uses valores predeterminados en producción.
 
 ### 4. Monitorear el despliegue
 

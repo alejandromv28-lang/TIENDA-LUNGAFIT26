@@ -21,7 +21,25 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 app = Flask(__name__, template_folder='templates')
-app.secret_key = os.getenv('FLASK_SECRET', 'cambiame_por_una_clave_segura')
+FLASK_ENVIRONMENT = os.getenv('FLASK_ENV', 'development').lower()
+FLASK_SECRET = os.getenv('FLASK_SECRET')
+ADMIN_USERNAME = os.getenv('ADMIN_USERNAME')
+ADMIN_PASSWORD = os.getenv('ADMIN_PASSWORD')
+
+if FLASK_ENVIRONMENT == 'production':
+    missing = [name for name, value in (
+        ('FLASK_SECRET', FLASK_SECRET),
+        ('ADMIN_USERNAME', ADMIN_USERNAME),
+        ('ADMIN_PASSWORD', ADMIN_PASSWORD),
+    ) if not value]
+    if missing:
+        raise RuntimeError(f"Faltan variables obligatorias en produccion: {', '.join(missing)}")
+else:
+    FLASK_SECRET = FLASK_SECRET or 'clave-temporal-solo-desarrollo'
+    ADMIN_USERNAME = ADMIN_USERNAME or 'aminav'
+    ADMIN_PASSWORD = ADMIN_PASSWORD or 'admin123'
+
+app.secret_key = FLASK_SECRET
 
 # ---------- Database helpers ----------
 
@@ -63,16 +81,16 @@ def init_db():
         name TEXT NOT NULL,
         description TEXT NOT NULL,
         price REAL NOT NULL,
-        image TEXT NOT NULL
+        image TEXT NOT NULL,
+        image2 TEXT NOT NULL DEFAULT '',
+        image3 TEXT NOT NULL DEFAULT ''
     )""")
+    product_columns = {row['name'] for row in cur.execute("PRAGMA table_info(products)").fetchall()}
+    if 'image2' not in product_columns:
+        cur.execute("ALTER TABLE products ADD COLUMN image2 TEXT NOT NULL DEFAULT ''")
+    if 'image3' not in product_columns:
+        cur.execute("ALTER TABLE products ADD COLUMN image3 TEXT NOT NULL DEFAULT ''")
     db.commit()
-    # crear admin si no existe
-    admin_user = ('admin', 'admin@local', generate_password_hash('admin123'))
-    try:
-        cur.execute("INSERT OR IGNORE INTO users (username, email, password_hash, is_admin) VALUES (?, ?, ?, 1)", admin_user)
-        db.commit()
-    except Exception:
-        pass
 
 with app.app_context():
     init_db()
@@ -88,15 +106,26 @@ DEFAULT_PRODUCTS = [
 
 def load_products():
     db = get_db()
-    rows = db.execute("SELECT id, name, description, price, image FROM products ORDER BY id").fetchall()
+    rows = db.execute("SELECT id, name, description, price, image, image2, image3 FROM products ORDER BY id").fetchall()
     if not rows:
         db.executemany(
             "INSERT INTO products (id, name, description, price, image) VALUES (?, ?, ?, ?, ?)",
             [(p['id'], p['name'], p['desc'], p['price'], p['img']) for p in DEFAULT_PRODUCTS]
         )
         db.commit()
-        rows = db.execute("SELECT id, name, description, price, image FROM products ORDER BY id").fetchall()
-    return [{"id": row['id'], "name": row['name'], "desc": row['description'], "price": row['price'], "img": row['image']} for row in rows]
+        rows = db.execute("SELECT id, name, description, price, image, image2, image3 FROM products ORDER BY id").fetchall()
+    products = []
+    for row in rows:
+        images = [image for image in (row['image'], row['image2'], row['image3']) if image]
+        products.append({
+            "id": row['id'],
+            "name": row['name'],
+            "desc": row['description'],
+            "price": row['price'],
+            "img": images[0] if images else '',
+            "images": images,
+        })
+    return products
 
 
 def format_cop(value):
@@ -139,7 +168,7 @@ def register():
         if not username or not email or not password:
             flash('Completa todos los campos', 'danger')
             return redirect(url_for('register'))
-        if username.lower() in ['admin', 'aminav']:
+        if username.lower() in ['admin', ADMIN_USERNAME.lower()]:
             flash('No se puede usar ese nombre de usuario.', 'danger')
             return redirect(url_for('register'))
         db = get_db()
@@ -182,8 +211,8 @@ def admin_login():
     if request.method == 'POST':
         username = request.form.get('username', '').strip()
         password = request.form.get('password', '').strip()
-        if username == os.getenv('ADMIN_USERNAME', 'aminav') and password == os.getenv('ADMIN_PASSWORD', 'admin123'):
-            session['user'] = 'aminav'
+        if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
+            session['user'] = ADMIN_USERNAME
             session['is_admin'] = True
             flash('Acceso de administrador concedido.', 'success')
             return redirect(url_for('admin_panel'))
@@ -275,10 +304,11 @@ def admin_add_product():
     name = request.form.get('name', '').strip()
     desc = request.form.get('desc', '').strip()
     price = request.form.get('price', '')
-    # handle uploaded file (img_file) or optional img URL
-    img_url = ''
-    file = request.files.get('img_file')
-    if file and file.filename:
+    image_urls = []
+    files = request.files.getlist('img_files')[:3]
+    for file in files:
+        if not file.filename:
+            continue
         filename = secure_filename(file.filename)
         ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
         if ext not in ALLOWED_EXTENSIONS:
@@ -287,11 +317,12 @@ def admin_add_product():
         unique_name = f"{uuid.uuid4().hex}.{ext}"
         dest = UPLOAD_FOLDER / unique_name
         file.save(str(dest))
-        img_url = f"/static/imagenes/{unique_name}"
-    else:
-        img_url = request.form.get('img', '').strip()
+        image_urls.append(f"/static/imagenes/{unique_name}")
 
-    if not name or not desc or not price or not img_url:
+    if not image_urls:
+        image_urls = [url.strip() for url in request.form.getlist('img') if url.strip()][:3]
+
+    if not name or not desc or not price or not image_urls:
         flash('Completa todos los campos', 'danger')
         return redirect(url_for('admin_panel'))
     try:
@@ -304,9 +335,10 @@ def admin_add_product():
         return redirect(url_for('admin_panel'))
     new_id = max((p['id'] for p in PRODUCTS), default=0) + 1
     db = get_db()
+    image_urls += ['', '', '']
     db.execute(
-        "INSERT INTO products (id, name, description, price, image) VALUES (?, ?, ?, ?, ?)",
-        (new_id, name, desc, price, img_url)
+        "INSERT INTO products (id, name, description, price, image, image2, image3) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (new_id, name, desc, price, image_urls[0], image_urls[1], image_urls[2])
     )
     db.commit()
     PRODUCTS[:] = load_products()
